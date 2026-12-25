@@ -35,10 +35,10 @@ import androidx.annotation.Nullable;
 import androidx.databinding.DataBindingUtil;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
-import com.hmdm.launcher.BuildConfig;
 import com.hmdm.launcher.Const;
 import com.hmdm.launcher.R;
 import com.hmdm.launcher.databinding.ActivityAdminBinding;
+import com.hmdm.launcher.helper.Initializer;
 import com.hmdm.launcher.helper.SettingsHelper;
 import com.hmdm.launcher.json.ServerConfig;
 import com.hmdm.launcher.pro.ProUtils;
@@ -143,10 +143,12 @@ public class AdminActivity extends BaseActivity {
                 UserManager.DISALLOW_CONFIG_SCREEN_TIMEOUT + "," +
                 UserManager.DISALLOW_ADJUST_VOLUME;
         if (settingsHelper.getConfig() != null && settingsHelper.getConfig().getRestrictions() != null) {
-            restrictions = "," + settingsHelper.getConfig().getRestrictions();
+            restrictions += "," + settingsHelper.getConfig().getRestrictions();
         }
         Utils.unlockUserRestrictions(this, restrictions);
         Utils.disableScreenshots(false, this);
+        // Lock the restrictions back after the permissive mode time (3 minutes)
+        Initializer.scheduleRestoreRestrictions(this);
         LocalBroadcastManager.getInstance( this ).sendBroadcast( new Intent( Const.ACTION_PERMISSIVE_MODE ) );
         LocalBroadcastManager.getInstance( this ).sendBroadcast( new Intent( Const.ACTION_STOP_CONTROL ) );
         Toast.makeText(this, R.string.permissive_mode_enabled, Toast.LENGTH_LONG).show();
@@ -158,6 +160,7 @@ public class AdminActivity extends BaseActivity {
         dismissDialog(enterServerDialog);
         dismissDialog(enterDeviceIdDialog);
         binding.deviceId.setText(settingsHelper.getDeviceId());
+        updateConfig(null);
     }
 
     public void saveServerUrl(View view ) {

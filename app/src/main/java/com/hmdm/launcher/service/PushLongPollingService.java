@@ -40,6 +40,7 @@ import retrofit2.Response;
 public class PushLongPollingService extends Service {
 
     private volatile boolean enabled = true;
+    // Volatile: set on the main thread, cleared by the polling thread
     private volatile boolean threadActive = false;
     private Thread pollingThread;
     // If we get an exception, we have to delay, otherwise there would be a looping
@@ -99,6 +100,8 @@ public class PushLongPollingService extends Service {
         LocalBroadcastManager.getInstance( this ).registerReceiver( receiver, intentFilter );
 
         if (!threadActive) {
+            // Set the flag before starting the thread, otherwise a quick repeated onStartCommand()
+            // could start a second polling thread (two parallel long-polling requests)
             threadActive = true;
             pollingThread = new Thread(pollingRunnable);
             pollingThread.start();
